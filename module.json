@@ -10,6 +10,6 @@
         "settingsMigrator": "settings_migrator.js"
     },
     "conflicts": ["true-everful-nostrum","essentials"],
-    "servers": ["https://raw.githubusercontent.com/tera-private-mods/true-everful-nostrum-menma/master/"],
+    "servers": ["https://raw.githubusercontent.com/Snow-Tera/true-everful-nostrum-menma/master/"],
     "disableAutoUpdate": true
 }
