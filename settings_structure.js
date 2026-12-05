@@ -6,9 +6,11 @@ module.exports = [
     },
     {
         "key": "nostrum_item",
-        "name": "Nostrum item for use (Asura/Agaia/Starscape Online only)",
+        "name": "Nostrum item for use (Ascendant/Asura/Agaia/Starscape only)",
         "type": "select",
         "options": [
+            { "name": "Snowstrum (Strong Bravery) (Ascendant)", "key": 922108 },
+            { "name": "Snowstrum (Strong Canephora) (Ascendant)", "key": 922109 },
             { "name": "Multi-Nostrum: Power (Asura)", "key": 89067 },
             { "name": "Multi-Nostrum: Crit (Asura)", "key": 207546 },
             { "name": "Strong Bravery Multi-Nostrum (Starscape)", "key": 207548 },

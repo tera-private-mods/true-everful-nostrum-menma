@@ -13,8 +13,10 @@ const ITEMS_NOSTRUM = [
     200997 // Minor Everful Nostrum
 ];
 
-// Premium Nostrum items (Starscape/Asura/Agaia/Arborea Reborn)
+// Premium Nostrum items (Ascendant/Starscape/Asura/Agaia/Arborea Reborn)
 const ITEMS_NOSTRUM_PREMIUM = [
+    922108, // Snowstrum (Strong Bravery) (Ascendant)
+    922109, // Snowstrum (Strong Canephora) (Ascendant)
     89067, // Multi-Nostrum: Power (Asura)
     207546, // Multi-Nostrum / Multi-Nostrum: Crit (Asura)
     207548, // Strong Bravery Multi-Nostrum (Starscape)
@@ -31,14 +33,16 @@ const BUFFS_NOSTRUM = [
     4020, 4021, 4024, 4025, // Prime Battle Solution, (Guide)
     4030, 4031, 4032, 4033, 4040, // Everful Nostrum
     4041, 4042, 4043, // Multi-Nostrum
-    4054, // Strong Bravery Multi-Nostrum (Starscape)
-    4061, // Strong Canephora Multi-Nostrum (Starscape)
+    4054, // Snowstrum (Strong Bravery) (Ascendant) / Strong Bravery Multi-Nostrum (Starscape)
+    4061, // Snowstrum (Strong Canephora) (Ascendant) / Strong Canephora Multi-Nostrum (Starscape)
     6090, 6091, 6092 // Blessing of Wisdom
 ];
 
-// Starscape premium nostrums share Superior Noctenium (4048), so track an
+// Ascendant and Starscape premium nostrums share Superior Noctenium (4048), so track an
 // effect unique to each item to support switching between selected variants.
 const BUFFS_NOSTRUM_PREMIUM = {
+    922108: [4054],
+    922109: [4061],
     207548: [4054],
     207549: [4061]
 };
