@@ -1,10 +1,10 @@
 {
     "files": {
-        "LICENSE": "53927bd0b739d38c87a0a82236fd9b070c2dfff11c0c119be50372005d5047ad",
-        "README.md": "370813e99c161af798f783915c2699bebc5321e358cd971e87703ea87399f22f",
-        "index.js": "bfd1fc0aad80ba2a7bf6551fe8d730be05af6be3c2778f6beb9e4f432955d7ed",
-        "module.json": "c86271ee5b27e8d2a665d4f85c1c3b12843a3a0414fea157e2a883b10314fcf1",
-        "settings_migrator.js": "d006d133519ecaea63cd50de9270a84f2b4af4cd7461bbf2d677b89583b47956",
-        "settings_structure.js": "4e3bc24d913f92035f685eb9548917aa6e1116e3dabd97169e82a529ee239ab5"
+        "LICENSE": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+        "README.md": "bea0af22ab710220b2f9b11c7034260201e82cf8342686a9f793bc380ad7b3c7",
+        "index.js": "1d7983dbd13cb86c2f2283c9d55e221eae9f13d3d6d57f30d19f3be2bca837cc",
+        "module.json": "7a776ef67123b921c40ff4f02b1b56eab7e413fb4206f3ea48022c47dd65d14c",
+        "settings_migrator.js": "9b2aa72f75b5c5e5cf8a5c47d84170043da93591443d5921cc8f98d04ac200c5",
+        "settings_structure.js": "e510ca37e46d31d37fadce5023361dbd88b6449744b6b5e2b0dd6cb29be4a7a5"
     }
 }
