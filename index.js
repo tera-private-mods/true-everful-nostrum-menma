@@ -23,6 +23,24 @@ const ITEMS_NOSTRUM_PREMIUM = [
     184659, 201005 // Everful Nostrum
 ];
 
+// Canephora items (Asura)
+const ITEMS_CANEPHORA = [
+    216616, // Canephora Potion (Asura 1h 12%)
+    216617, // Canephora Potion (Asura 1h 12%)
+    216618, // Strong Canephora Potion (Asura 30m 15%)
+    216619, // Strong Canephora Potion (Asura 30m 15%)
+    150535, // Strong Canephora Potion (Asura)
+    150543, // Canephora Potion (Asura)
+    167001 // Canephora Potion (Asura)
+];
+
+// Premium Canephora items (Asura)
+const ITEMS_CANEPHORA_PREMIUM = [
+    150534 // Strong Canephora Potion (Asura VIP)
+];
+
+const ITEMS_PREMIUM = [...ITEMS_NOSTRUM_PREMIUM, ...ITEMS_CANEPHORA_PREMIUM];
+
 // Nostrum buffs
 const BUFFS_NOSTRUM = [
     900008, // Reborn Multi-Nostrum
@@ -42,6 +60,12 @@ const BUFFS_FOOD = [
     70245 // Salty Fish Buffet
 ];
 
+// Canephora buffs
+const BUFFS_CANEPHORA = [
+    4953, // Canephora Potion
+    4955 // Strong Canephora Potion
+];
+
 // Tempestuous Savage Draught item
 const ITEM_SAVAGE = 150942;
 
@@ -56,23 +80,22 @@ const SettingsUI = require('tera-mod-ui').Settings;
 const Vec3 = require('tera-vec3');
 
 function ClientMod(mod) {
-    this.nostrum = [];
+    this.premiumItems = new Map();
 
     mod.clientInterface.once('ready', async () => {
-        this.nostrum = (await mod.queryData('/ItemData/Item@id=?/', [ITEMS_NOSTRUM_PREMIUM], true, false, ['id', 'requiredLevel'])).map(result => result.attributes);
+        const items = await mod.queryData('/ItemData/Item@id=?/', [ITEMS_PREMIUM], true, false, ['id', 'requiredLevel']);
+        for (const { attributes } of items)
+            this.premiumItems.set(attributes.id, attributes);
     });
 }
 
 function NetworkMod(mod) {
     mod.game.initialize(['me', 'me.abnormalities', 'inventory', 'contract']);
 
-    // Load item data
-    const { nostrum } = mod.clientMod;
-
-    // Nostrum usage
-    const nostrum_items = new Map();
-
+    const { premiumItems } = mod.clientMod;
+    const premiumSlots = new Map();
     const item_cooldowns = {};
+    let nextCanephoraAttempt = 0;
 
     function itemCooldown(id) {
         return Math.max(0, (item_cooldowns[mod.game.me.gameId].get(id) || 0) - Date.now());
@@ -85,37 +108,35 @@ function NetworkMod(mod) {
     }
 
     mod.hook('S_PREMIUM_SLOT_DATALIST', 2, event => {
-        event.sets.forEach(set => {
-            set.inventory.filter(entry => entry.type === 1).forEach(entry => {
-                const nostrum_match = nostrum.find(item => item.id === entry.id);
-                if (nostrum_match) {
-                    nostrum_items.set(entry.id, {
-                        data: nostrum_match,
-                        packet: {
-                            set: set.id,
-                            slot: entry.slot,
-                            type: entry.type,
-                            id: entry.id
-                        }
-                    });
-                }
-            });
-        });
+        premiumSlots.clear();
+        for (const set of event.sets) {
+            for (const entry of set.inventory) {
+                if (entry.type !== 1 || entry.amount === 0 || !ITEMS_PREMIUM.includes(entry.id))
+                    continue;
+
+                premiumSlots.set(entry.id, {
+                    packet: { set: set.id, slot: entry.slot, type: entry.type, id: entry.id },
+                    readyAt: Date.now() + Number(entry.cooldownRemaining || 0)
+                });
+            }
+        }
     });
 
     mod.hook('S_PREMIUM_SLOT_OFF', 'event', () => {
-        nostrum_items.clear();
+        premiumSlots.clear();
     });
 
     mod.hook('S_START_COOLTIME_ITEM', 1, event => {
         item_cooldowns[mod.game.me.gameId].set(event.item, Date.now() + (event.cooldown * 1000));
     });
 
-    function usePremiumSlot(item) {
-        if (!item || !item.data || mod.game.me.level < item.data.requiredLevel)
-            return;
+    function usePremiumSlot(slot) {
+        const item = premiumItems.get(slot.packet.id);
+        if (!item || mod.game.me.level < item.requiredLevel)
+            return false;
 
-        mod.send('C_USE_PREMIUM_SLOT', 1, item.packet);
+        mod.send('C_USE_PREMIUM_SLOT', 1, slot.packet);
+        return true;
     }
 
     function useItem(item) {
@@ -139,12 +160,9 @@ function NetworkMod(mod) {
     }
 
     function useNostrum() {
-        // Check if we want to use everful nostrum
-        if ((mod.settings.keep_resurrection_invincibility && abnormalityDuration(BUFF_RES_INVINCIBLE) > 0n) || abnormalityDuration(BUFF_PHOENIX) > 0n)
-            return;
-
         // Use MT/Agaia premium nostrum
-        const mt_nostrum_item = nostrum_items.get(parseInt(mod.settings.nostrum_item));
+        const preferredId = parseInt(mod.settings.nostrum_item);
+        const mt_nostrum_item = ITEMS_NOSTRUM_PREMIUM.includes(preferredId) && premiumSlots.get(preferredId);
         if (mt_nostrum_item) {
             // Check if we need to use MT/Agaia premium nostrum
             if (!BUFFS_FOOD.some(buff => abnormalityDuration(buff) > BigInt(60 * 1000)))
@@ -155,7 +173,7 @@ function NetworkMod(mod) {
 
         // Search and use another premium nostrum
         for (const item of ITEMS_NOSTRUM_PREMIUM) {
-            const premium_slot = nostrum_items.get(item);
+            const premium_slot = premiumSlots.get(item);
             if (premium_slot) {
                 // Check if we need to use everful nostrum
                 if (!BUFFS_NOSTRUM.some(buff => abnormalityDuration(buff) > BigInt(60 * 1000)))
@@ -177,6 +195,33 @@ function NetworkMod(mod) {
         }
     }
 
+    function useCanephora() {
+        const now = Date.now();
+        if (now < nextCanephoraAttempt || BUFFS_CANEPHORA.some(buff => abnormalityDuration(buff) > 0n))
+            return;
+
+        // Wait for the VIP slot even on cooldown instead of spending a potion.
+        const premiumId = ITEMS_CANEPHORA_PREMIUM.find(id => premiumSlots.has(id));
+        if (premiumId) {
+            const slot = premiumSlots.get(premiumId);
+            if (slot.readyAt > now || itemCooldown(premiumId) > 0)
+                return;
+
+            if (!usePremiumSlot(slot))
+                return;
+        } else {
+            const item = ITEMS_CANEPHORA.find(id =>
+                itemCooldown(id) === 0 && mod.game.inventory.findAllInBagOrPockets(id).length !== 0);
+            if (!item)
+                return;
+
+            useItem(item);
+        }
+
+        // Allow time for the server to report the buff or cooldown.
+        nextCanephoraAttempt = now + 5000;
+    }
+
     function useSavage() {
         // Check if a stronger buff is present
         if (BUFFS_SAVAGE.some(buff => abnormalityDuration(buff) > BigInt(10 * 1000)))
@@ -196,7 +241,13 @@ function NetworkMod(mod) {
         if (!mod.game.isIngame || mod.game.isInLoadingScreen || !mod.game.me.alive || mod.game.me.mounted || mod.game.me.inBattleground || mod.game.contract.active)
             return;
 
-        useNostrum();
+        const protectedAfterResurrection = abnormalityDuration(BUFF_PHOENIX) > 0n ||
+            (mod.settings.keep_resurrection_invincibility && abnormalityDuration(BUFF_RES_INVINCIBLE) > 0n);
+        if (!protectedAfterResurrection) {
+            useNostrum();
+            if (mod.settings.use_canephora)
+                useCanephora();
+        }
 
         if (mod.settings.use_savage && (mod.game.me.inDungeon || (mod.settings.civil_unrest && mod.game.me.inCivilUnrest)))
             useSavage();
@@ -234,7 +285,8 @@ function NetworkMod(mod) {
 
     mod.game.on('leave_game', () => {
         stop();
-        nostrum_items.clear();
+        premiumSlots.clear();
+        nextCanephoraAttempt = 0;
     });
 
     mod.game.me.on('resurrect', () => {
@@ -259,6 +311,19 @@ function NetworkMod(mod) {
                 mod.command.message(mod.settings.enabled ? 'enabled' : 'disabled');
             }
         },
+        canephora(mode, ...extra) {
+            if (mode !== undefined)
+                mode = mode.toLowerCase();
+            if (extra.length || (mode !== undefined && mode !== 'on' && mode !== 'off'))
+                return mod.command.message('Usage: ten canephora [on|off]');
+
+            mod.settings.use_canephora = mode === undefined ? !mod.settings.use_canephora : mode === 'on';
+            mod.saveSettings();
+            // This Toolbox UI reads checkbox values only when the window loads.
+            if (ui && ui.ui.window)
+                ui.ui.window.webContents.reload();
+            mod.command.message(mod.settings.use_canephora ? 'Canephora enabled' : 'Canephora disabled');
+        },
         on() {
             mod.settings.enabled = true;
             mod.command.message('enabled');
@@ -273,7 +338,7 @@ function NetworkMod(mod) {
     if (global.TeraProxy.GUIMode) {
         ui = new SettingsUI(mod, require('./settings_structure'), mod.settings, {
             width: 750,
-            height: 287,
+            height: 322,
             resizable: false
         });
         ui.on('update', settings => {

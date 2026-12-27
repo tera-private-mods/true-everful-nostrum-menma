@@ -16,6 +16,11 @@ module.exports = [
         ]
     },
     {
+        "key": "use_canephora",
+        "name": "Use Canephora Potion (Asura)",
+        "type": "bool"
+    },
+    {
         "key": "use_savage",
         "name": "Use Tempestuous Savage Draught",
         "type": "bool"

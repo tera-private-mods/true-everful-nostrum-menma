@@ -5,7 +5,7 @@
     "options": {
         "cliName": "TEN",
         "guiName": "True Everful Nostrum (All In One)",
-        "settingsVersion": 4,
+        "settingsVersion": 5,
         "settingsFile": "config.json",
         "settingsMigrator": "settings_migrator.js"
     },

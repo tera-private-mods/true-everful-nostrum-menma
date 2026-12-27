@@ -3,6 +3,7 @@
 const DefaultSettings = {
     "enabled": true,
     "nostrum_item": 207546,
+    "use_canephora": false,
     "use_savage": false,
     "hide_duration": true,
     "keep_resurrection_invincibility": false,
@@ -17,7 +18,7 @@ module.exports = function MigrateSettings(from_ver, to_ver, settings) {
         return Object.assign(Object.assign({}, DefaultSettings), settings);
     } else if (from_ver === null) {
         // No config file exists, use default settings
-        return DefaultSettings;
+        return { ...DefaultSettings };
     } else {
         // Migrate from older version (using the new system) to latest one
         if (from_ver + 1 < to_ver) {
@@ -35,6 +36,9 @@ module.exports = function MigrateSettings(from_ver, to_ver, settings) {
                 break;
             case 3:
                 settings.civil_unrest = false;
+                break;
+            case 5:
+                settings.use_canephora = false;
                 break;
         }
 
